@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Painel — Listagem de Imóveis</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  padding:20px;
+  font-family:Nunito,sans-serif;
+  background:#f4f5f7;
+}
+
+h2{
+  text-align:center;
+  margin-bottom:25px;
+}
+
+#lista{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+
+.card{
+  background:white;
+  border-radius:10px;
+  padding:15px;
+  box-shadow:0 4px 14px rgba(0,0,0,.08);
+}
+
+.card h3{
+  margin:10px 0;
+}
+
+.preco{
+  font-size:18px;
+  font-weight:700;
+  color:#0b63ff;
+}
+
+.foto-principal{
+  width:100%;
+  height:160px;
+  object-fit:cover;
+  border-radius:8px;
+}
+
+.thumb-container{
+  display:flex;
+  gap:6px;
+  margin-top:10px;
+  flex-wrap:wrap;
+}
+
+.thumb{
+  width:60px;
+  height:60px;
+  border-radius:6px;
+  object-fit:cover;
+  border:1px solid #ddd;
+}
+
+.card button{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:15px;
+  font-weight:700;
+}
+
+.edit{
+  background:#111;
+  color:white;
+}
+
+.del{
+  background:#e63946;
+  color:white;
+}
+</style>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getFirestore, collection, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCyk84DAxEU146zRampCP-wtzjQodTfCpk",
+  authDomain: "lopes-corretor-2160b.firebaseapp.com",
+  projectId: "lopes-corretor-2160b",
+  storageBucket: "lopes-corretor-2160b.appspot.com",
+  messagingSenderId: "1024463686580",
+  appId: "1:1024463686580:web:9a4a34d18c91186fa6c0e1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const lista = document.getElementById("lista");
+
+/* Carregar imóveis */
+async function carregarImoveis(){
+  const snap = await getDocs(collection(db,"imoveis"));
+  lista.innerHTML = "";
+
+  snap.forEach(docu => {
+    const d = docu.data();
+
+    const div = document.createElement("div");
+    div.className = "card";
+
+    div.innerHTML = `
+      <img src="${d.fotoPrincipal || 'https://via.placeholder.com/600x400'}" class="foto-principal">
+
+      <h3>${d.titulo}</h3>
+      <p class="preco">R$ ${d.preco.toLocaleString()}</p>
+      <p>${d.cidade}</p>
+
+      <div class="thumb-container">
+        ${
+          d.fotos && d.fotos.length > 0
+          ? d.fotos.map(f => `<img src="${f}" class="thumb">`).join("")
+          : "<small>Sem fotos extras</small>"
+        }
+      </div>
+
+      <button class="edit" onclick="editar('${docu.id}')">Editar</button>
+      <button class="del" onclick="apagar('${docu.id}')">Excluir</button>
+    `;
+
+    lista.appendChild(div);
+  });
+}
+
+carregarImoveis();
+
+/* Editar */
+window.editar = (id) =>{
+  location.href = "add-imovel.html?id=" + id;
+};
+
+/* Excluir */
+window.apagar = async (id) =>{
+  if(!confirm("Deseja realmente excluir este imóvel?")) return;
+
+  await deleteDoc(doc(db,"imoveis",id));
+  alert("Imóvel excluído!");
+  carregarImoveis();
+};
+
+</script>
+
+</head>
+
+<body>
+
+<h2>Listagem de Imóveis</h2>
+
+<div id="lista"></div>
+
+</body>
+</html>
